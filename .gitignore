@@ -1,0 +1,36 @@
+# env & secrets
+.env
+.env.*
+!.env.example
+deploy/.env
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Python
+__pycache__/
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Go
+bin/
+dist/
+*.exe
+
+# Node
+node_modules/
+web/.next/
+web/dist/
+
+# data / local persistence (Docker bind mounts)
+data/
+!data/.gitkeep
+*.parquet
+*.log

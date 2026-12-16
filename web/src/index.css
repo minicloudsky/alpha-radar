@@ -1,0 +1,145 @@
+:root {
+  --ar-bg0: #070d18;
+  --ar-bg1: #0b1220;
+  --ar-panel: rgba(17, 26, 43, 0.88);
+  --ar-line: #243247;
+  --ar-teal: #14b8a6;
+  --ar-sky: #38bdf8;
+  --ar-up: #f87171;
+  --ar-down: #34d399;
+  --ar-muted: #94a3b8;
+  --ar-ink: #e8eef7;
+  --ar-sans: "IBM Plex Sans", "PingFang SC", "Noto Sans SC", sans-serif;
+  --ar-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--ar-sans);
+  color: var(--ar-ink);
+  background:
+    radial-gradient(900px 480px at 8% -8%, rgba(20, 184, 166, 0.12), transparent 55%),
+    radial-gradient(720px 420px at 92% 0%, rgba(56, 189, 248, 0.08), transparent 50%),
+    radial-gradient(640px 480px at 70% 110%, rgba(251, 191, 36, 0.04), transparent 45%),
+    linear-gradient(165deg, var(--ar-bg0), var(--ar-bg1) 48%, #0e1626);
+  background-attachment: fixed;
+}
+
+a {
+  color: var(--ar-teal);
+}
+
+.ar-layout {
+  min-height: 100vh;
+}
+
+.ar-sider {
+  border-right: 1px solid var(--ar-line) !important;
+  backdrop-filter: blur(12px);
+}
+
+.ar-brand {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 1.25rem 1rem 1rem;
+}
+
+.ar-mark {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.65rem;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #0d9488, #0369a1);
+  color: #ecfeff;
+  font-family: var(--ar-mono);
+  font-weight: 600;
+  font-size: 1.2rem;
+  box-shadow: 0 8px 22px rgba(13, 148, 136, 0.28);
+}
+
+.ar-brand strong {
+  display: block;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.ar-brand em {
+  display: block;
+  font-style: normal;
+  font-size: 0.72rem;
+  color: var(--ar-muted);
+}
+
+.ar-disclaimer {
+  margin: auto 1rem 1rem;
+  font-size: 0.72rem;
+  color: var(--ar-muted);
+  line-height: 1.45;
+}
+
+.ar-content {
+  padding: 1.25rem 1.5rem 2rem;
+  max-width: 1400px;
+}
+
+.ar-page-head {
+  margin-bottom: 1rem;
+}
+
+.ar-page-head h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ar-page-head p {
+  margin: 0.35rem 0 0;
+  color: var(--ar-muted);
+  font-size: 0.88rem;
+}
+
+.pos {
+  color: var(--ar-up) !important;
+}
+
+.neg {
+  color: var(--ar-down) !important;
+}
+
+.ar-chart-wrap {
+  width: 100%;
+  height: 480px;
+  border: 1px solid var(--ar-line);
+  border-radius: 8px;
+  background: #0a101c;
+  overflow: hidden;
+}
+
+.ar-mono {
+  font-family: var(--ar-mono);
+}
+
+@media (max-width: 768px) {
+  .ar-content {
+    padding: 1rem;
+  }
+
+  .ar-chart-wrap {
+    height: 360px;
+  }
+}

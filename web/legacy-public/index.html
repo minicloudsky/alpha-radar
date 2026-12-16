@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Alpha Radar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=14" />
+</head>
+<body>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <aside class="side">
+    <div class="brand">
+      <span class="mark">α</span>
+      <div>
+        <strong>Alpha Radar</strong>
+        <em>投研工作台</em>
+      </div>
+    </div>
+    <nav>
+      <button type="button" class="nav active" data-view="dash">概览</button>
+      <button type="button" class="nav" data-view="rec">推荐榜</button>
+      <button type="button" class="nav" data-view="universe">全市场</button>
+      <button type="button" class="nav" data-view="detail">行情与基本面</button>
+      <button type="button" class="nav" data-view="spot">盘中快照</button>
+      <button type="button" class="nav" data-view="portfolio">模拟持仓</button>
+      <button type="button" class="nav" data-view="sync">数据同步</button>
+    </nav>
+    <p class="disclaimer">研究输出，不构成投资建议。</p>
+  </aside>
+
+  <main>
+    <section id="view-dash" class="view active">
+      <header class="page-head">
+        <h1>数据概览</h1>
+        <p>水位、体检与最近一次推荐覆盖。</p>
+      </header>
+      <div id="dash-stats" class="stat-grid"></div>
+      <div id="dash-doctor" class="panel"></div>
+      <div class="split">
+        <div id="dash-ic" class="panel grow"></div>
+        <div id="dash-backtest" class="panel grow"></div>
+      </div>
+      <div id="dash-research" class="panel"></div>
+    </section>
+
+    <section id="view-spot" class="view">
+      <header class="page-head row">
+        <div>
+          <h1>盘中快照</h1>
+          <p>最新 spot_snapshot 批次 · 涨跌榜（研究用）。</p>
+        </div>
+        <button type="button" class="btn" id="spot-refresh">刷新</button>
+      </header>
+      <p id="spot-meta" class="muted"></p>
+      <div id="spot-board" class="panel"></div>
+    </section>
+
+    <section id="view-portfolio" class="view">
+      <header class="page-head row">
+        <div>
+          <h1>模拟持仓</h1>
+          <p>从最新推荐 TopN 等权建仓 · 按最近收盘标记。</p>
+        </div>
+        <div class="rec-head-actions">
+          <button type="button" class="btn primary" id="port-from-recs">股票 Top20 建仓</button>
+          <button type="button" class="btn" id="port-refresh">刷新盈亏</button>
+        </div>
+      </header>
+      <div id="port-summary" class="stat-grid"></div>
+      <div id="port-table" class="panel"></div>
+    </section>
+
+    <section id="view-rec" class="view">
+      <header class="page-head row">
+        <div>
+          <h1>推荐榜</h1>
+          <p id="rec-lead">rules-v4 · ICIR 加权多因子，下拉筛选板块与风险。</p>
+        </div>
+        <div class="rec-head-actions">
+          <div class="tabs" id="rec-tabs">
+            <button type="button" class="tab active" data-class="stock">股票</button>
+            <button type="button" class="tab" data-class="etf">ETF</button>
+            <button type="button" class="tab" data-class="fund">基金</button>
+          </div>
+          <button type="button" class="btn primary" id="rec-rerun" title="触发 analyze_daily，重写推荐快照">重新推荐</button>
+        </div>
+      </header>
+      <p id="rec-rerun-status" class="muted rec-rerun-status" hidden></p>
+      <div class="filters panel">
+        <label>申万一级
+          <div class="industry-picker" id="rec-industry-wrap">
+            <button type="button" class="btn" id="rec-industry-btn" data-value="">全部板块</button>
+            <div class="picker-panel" id="rec-industry-panel" hidden></div>
+          </div>
+        </label>
+        <label>风险
+          <select id="rec-risk">
+            <option value="">全部风险</option>
+            <option value="偏低">波动偏低</option>
+            <option value="中等">波动中等</option>
+            <option value="偏高">波动偏高</option>
+            <option value="浅">回撤浅</option>
+            <option value="深">回撤深</option>
+          </select>
+        </label>
+        <label>得分
+          <select id="rec-score">
+            <option value="">全部得分</option>
+            <option value="0.8">≥ 0.80</option>
+            <option value="0.6">≥ 0.60</option>
+            <option value="0.4">≥ 0.40</option>
+          </select>
+        </label>
+        <label class="grow">名称
+          <input id="rec-q" placeholder="可选，再按名称缩小范围" />
+        </label>
+      </div>
+      <div class="split">
+        <div class="panel grow">
+          <div id="rec-list" class="table-wrap"></div>
+        </div>
+        <aside id="rec-detail" class="panel side-card">
+          <p class="muted">从左侧选择一只标的，查看打分过程。</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-universe" class="view">
+      <header class="page-head">
+        <h1>全市场</h1>
+        <p>不限推荐名单。按申万一级行业筛选，点名称进入行情与基本面。</p>
+      </header>
+      <div class="filters panel">
+        <label>申万一级
+          <div class="industry-picker" id="uni-industry-wrap">
+            <button type="button" class="btn" id="uni-industry-btn" data-value="">全部板块</button>
+            <div class="picker-panel" id="uni-industry-panel" hidden></div>
+          </div>
+        </label>
+        <label class="grow">名称
+          <input id="uni-q" placeholder="输入名称筛选，可留空只看板块" />
+        </label>
+        <button type="button" class="btn primary" id="uni-search">筛选</button>
+      </div>
+      <div class="panel">
+        <div id="uni-list" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <section id="view-detail" class="view">
+      <header class="page-head">
+        <h1>行情与基本面</h1>
+        <p>全市场可查。悬停看价；右侧含财报、业务、MACD/KDJ 与打分公式。</p>
+      </header>
+      <div class="toolbar">
+        <div class="seg" id="kind-seg">
+          <button type="button" class="seg-btn active" data-kind="stock">股票</button>
+          <button type="button" class="seg-btn" data-kind="etf">ETF</button>
+          <button type="button" class="seg-btn" data-kind="fund">基金</button>
+        </div>
+        <div class="search-wrap">
+          <input id="picker-q" placeholder="输入名称筛选，或点下方名单" autocomplete="off" />
+          <div id="picker-list" class="picker-list" hidden></div>
+        </div>
+        <div class="seg" id="period-seg">
+          <button type="button" class="seg-btn active" data-period="D">日K</button>
+          <button type="button" class="seg-btn" data-period="W">周K</button>
+          <button type="button" class="seg-btn" data-period="M">月K</button>
+        </div>
+      </div>
+      <div class="hot-wrap">
+        <span class="muted">快捷名单</span>
+        <div id="hot-picks" class="hot-picks"></div>
+      </div>
+      <div class="split">
+        <div class="panel grow">
+          <div class="chart-head">
+            <h2 id="detail-title">从上方点选一只股票或基金</h2>
+            <span id="detail-meta" class="muted"></span>
+          </div>
+          <div class="chart-range" id="chart-range">
+            <div class="seg" id="range-seg" role="group" aria-label="K线区间快捷筛选">
+              <button type="button" class="seg-btn" data-range="1M">1月</button>
+              <button type="button" class="seg-btn" data-range="3M">3月</button>
+              <button type="button" class="seg-btn" data-range="6M">6月</button>
+              <button type="button" class="seg-btn active" data-range="1Y">1年</button>
+              <button type="button" class="seg-btn" data-range="3Y">3年</button>
+              <button type="button" class="seg-btn" data-range="YTD">今年</button>
+              <button type="button" class="seg-btn" data-range="ALL">全部</button>
+            </div>
+            <label class="range-date">起
+              <input type="date" id="chart-from" />
+            </label>
+            <label class="range-date">止
+              <input type="date" id="chart-to" />
+            </label>
+            <button type="button" class="btn" id="chart-range-apply">按日期筛选</button>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart" height="460"></canvas>
+            <div id="chart-cross" class="chart-cross" hidden></div>
+            <div id="chart-tip" class="chart-tip" hidden></div>
+          </div>
+          <div id="detail-table" class="table-wrap"></div>
+        </div>
+        <aside class="panel side-card">
+          <h2>基本面</h2>
+          <div id="fundamentals" class="kv"></div>
+          <div id="fin-table" class="table-wrap"></div>
+          <h2>技术指标</h2>
+          <p class="muted">由行情收盘价计算。MACD(12,26,9)，KDJ(9,3,3)。</p>
+          <div id="tech" class="kv"></div>
+          <h2>本次推荐过程</h2>
+          <div id="detail-process"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-sync" class="view">
+      <header class="page-head">
+        <h1>数据同步</h1>
+        <p>实时查看补数进度与历史覆盖。进行中任务每 3 秒自动刷新。</p>
+      </header>
+      <div id="sync-progress" class="panel sync-progress"></div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="btn-hist-batch">历史补数一批(120)</button>
+        <button type="button" class="btn" id="btn-hist-queue">并行排队 5×120（错开切片）</button>
+        <button type="button" class="btn primary" data-job="analyze_daily">重算推荐</button>
+        <button type="button" class="btn" data-job="factor_compute">因子截面(限池步进)</button>
+        <button type="button" class="btn" data-job="factor_ic">因子IC(长窗)</button>
+        <button type="button" class="btn" data-job="paper_backtest">纸面回测</button>
+        <button type="button" class="btn" id="btn-dv-basic">估值/股息回填</button>
+        <button type="button" class="btn" data-job="research_export">Qlib导出</button>
+        <button type="button" class="btn" data-job="ml_train">LGB训练</button>
+        <button type="button" class="btn" data-job="ml_score">LGB打分</button>
+        <button type="button" class="btn" data-job="factor_sandbox">因子沙箱</button>
+        <button type="button" class="btn" data-job="financials">同步财报</button>
+        <button type="button" class="btn" data-job="debt_fill">补资产负债率</button>
+        <button type="button" class="btn" data-job="fund_nav">公募净值</button>
+        <button type="button" class="btn" data-job="doctor">体检</button>
+        <button type="button" class="btn" data-job="hist_gap">刷新缺口</button>
+      </div>
+      <form id="manual-form" class="panel form-grid">
+        <label>数据集<input name="datasets" value="daily_bars" /></label>
+        <label>代码<input name="symbols" placeholder="可空，逗号分隔" /></label>
+        <label>开始<input name="start_date" type="date" value="1990-01-01" /></label>
+        <label>结束<input name="end_date" type="date" /></label>
+        <label>数量上限<input name="limit" type="number" value="80" min="1" /></label>
+        <label class="check"><input name="force" type="checkbox" checked /> 强制重拉历史</label>
+        <button type="submit" class="btn primary">提交手动同步</button>
+      </form>
+      <div class="panel">
+        <div class="panel-head-row">
+          <h2>最近任务</h2>
+          <span id="job-poll-hint" class="muted"></span>
+        </div>
+        <div id="job-list"></div>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js?v=24"></script>
+</body>
+</html>

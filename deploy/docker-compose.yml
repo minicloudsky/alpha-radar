@@ -1,0 +1,146 @@
+name: alpha-radar
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ar-mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    environment:
+      MYSQL_DATABASE: alpha_radar
+      MYSQL_USER: alpha
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: Asia/Shanghai
+    volumes:
+      - ../data/mysql:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: ar-redis
+    command: ["redis-server", "--appendonly", "yes", "--dir", "/data"]
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - ../data/redis:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../services/api
+      dockerfile: Dockerfile
+    container_name: ar-api
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: [.env]
+    environment:
+      MYSQL_DSN: ${MYSQL_DSN}
+      REDIS_ADDR: ${REDIS_ADDR}
+      API_ADDR: ":8080"
+      TZ: Asia/Shanghai
+      ALPHA_DATA_DIR: /data
+    volumes:
+      - ../data/logs/api:/var/log/alpha-radar
+      - ../data:/data
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  sync-worker:
+    build:
+      context: ../services/sync-worker
+      dockerfile: Dockerfile
+    container_name: ar-sync-worker
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: [.env]
+    environment:
+      MYSQL_DSN: ${MYSQL_DSN}
+      REDIS_ADDR: ${REDIS_ADDR}
+      WORKER_NAME: sync-worker-1
+      TZ: Asia/Shanghai
+      ALPHA_DATA_DIR: /data
+    volumes:
+      - ../data/logs/sync-worker:/var/log/alpha-radar
+      - ../data:/data
+    restart: unless-stopped
+
+  analyzer:
+    build:
+      context: ../services/analyzer
+      dockerfile: Dockerfile
+    container_name: ar-analyzer
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: [.env]
+    environment:
+      MYSQL_DSN: ${MYSQL_DSN}
+      REDIS_ADDR: ${REDIS_ADDR}
+      WORKER_NAME: analyzer-1
+      TZ: Asia/Shanghai
+    volumes:
+      - ../data/logs/analyzer:/var/log/alpha-radar
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: ../services/scheduler
+      dockerfile: Dockerfile
+    container_name: ar-scheduler
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    env_file: [.env]
+    environment:
+      MYSQL_DSN: ${MYSQL_DSN}
+      REDIS_ADDR: ${REDIS_ADDR}
+      API_BASE_URL: http://api:8080
+      TZ: Asia/Shanghai
+    volumes:
+      - ../data/logs/scheduler:/var/log/alpha-radar
+    restart: unless-stopped
+
+  # P2: docker compose --profile web up
+  web:
+    profiles: ["web"]
+    image: nginx:alpine
+    container_name: ar-web
+    depends_on: [api]
+    ports:
+      - "3000:80"
+    volumes:
+      - ../web/dist:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
